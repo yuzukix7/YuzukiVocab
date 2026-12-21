@@ -952,8 +952,12 @@
                 <div id="lib-add-container" class="hidden space-y-2.5 max-h-[60vh] overflow-y-auto pr-1 ghibli-scroll">
                     <div class="bg-[#FFFDF6] border-2 border-[#4E3D30] rounded-2xl p-3 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="text-xs font-extrabold text-[#2F2A24]">➕ Thêm 1 từ mới (Minna no Nihongo)</div>
+                            <div id="add-vocab-form-title" class="text-xs font-extrabold text-[#2F2A24]">➕ Thêm 1 từ mới (Minna no Nihongo)</div>
                             <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="cancelEditVocabCard()" id="add-vocab-cancel-btn"
+                                    class="hidden btn-ghibli bg-[#FADBD8] text-[#78281F] px-2 py-0.5 text-[10px] font-bold">
+                                    Hủy sửa
+                                </button>
                                 <button type="button" onclick="toggleRomajiIme()" id="add-ime-toggle-btn"
                                     class="btn-ghibli bg-[#E6F4EA] text-[#245230] px-2.5 py-0.5 text-[10px] font-bold">
                                     あ Romaji→Kana: Bật
@@ -979,7 +983,7 @@
                             <input id="add-ex-jp" placeholder="Ví dụ Nhật (tùy chọn)" class="border-2 border-[#4E3D30] rounded-xl px-2.5 py-1.5 font-jp text-xs font-bold bg-white">
                             <input id="add-ex-vi" placeholder="Dịch ví dụ (tùy chọn)" class="border-2 border-[#4E3D30] rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
                         </div>
-                        <button onclick="addSingleVocabCard()" class="btn-ghibli bg-[#4B8F5C] text-white w-full py-2 text-xs font-bold">
+                        <button id="add-vocab-save-btn" onclick="addSingleVocabCard()" class="btn-ghibli bg-[#4B8F5C] text-white w-full py-2 text-xs font-bold">
                             ✨ Lưu Vào Khu Rừng Từ Vựng
                         </button>
                     </div>
@@ -1376,6 +1380,7 @@
 
         // Mode 6: Library
         let librarySubTab = 'grouped';
+        let editingVocabCardId = null;
         let pendingDeleteCardId = null;
         let pendingDeleteTimer = null;
         let libKanjiEditingChar = null;
@@ -4560,6 +4565,7 @@
                         </select>
                         <button type="button" onclick="speakJP('${escapeJsStr(c.kana || c.jp)}', 1.0)" class="btn-ghibli bg-[#E3F2FD] text-[#1E4E79] w-8 h-8 text-xs flex items-center justify-center">🔊</button>
                         <button type="button" onclick="toggleLibCardStar('${escapeJsStr(c.id)}')" class="btn-ghibli bg-[#FFF7E2] w-8 h-8 text-xs text-[#D9820B] flex items-center justify-center">${c.starred ? '⭐' : '☆'}</button>
+                        <button type="button" onclick="startEditVocabCard('${escapeJsStr(c.id)}')" title="Sửa từ vựng" class="btn-ghibli bg-[#FFF7E2] text-[#5E4318] w-8 h-8 text-xs flex items-center justify-center">✏️</button>
                         <button type="button" onclick="deleteVocabCard('${escapeJsStr(c.id)}')"
                             class="btn-ghibli ${isConfirmDel ? 'bg-[#D96B52] text-white px-2' : 'bg-[#FADBD8] text-[#78281F] w-8'} h-8 text-[11px] font-bold flex items-center justify-center">
                             ${isConfirmDel ? 'Xóa?' : '🗑️'}
@@ -4597,51 +4603,49 @@
                     if (currentMode === 'library') renderLibraryList();
                 }, 3200);
                 renderLibraryList();
-                showToast('Bấm "Xóa?" lần nữa để xác nhận xóa thẻ này');
+                showToast('Bấm "Xóa?" lần nữa để xác nhận xóa từ này');
                 return;
             }
             pendingDeleteCardId = null;
             if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
             appState.cards = appState.cards.filter(c => c.id !== cardId);
+            if (editingVocabCardId === cardId) cancelEditVocabCard();
             playSound('pop');
             saveAppState();
             renderLibraryList();
-            showToast('🗑️ Đã xóa thẻ từ vựng');
+            showToast('🗑️ Đã xóa từ vựng khỏi Kho Từ');
         }
 
-        function renderAddVocabSuggestions() {
-            const box = document.getElementById('add-vocab-suggestions');
-            if (!box) return;
-            const qJp = (document.getElementById('add-jp').value || '').trim().toLowerCase();
-            const qKana = (document.getElementById('add-kana').value || '').trim().toLowerCase();
-            const qVi = (document.getElementById('add-vi').value || '').trim().toLowerCase();
-            const q = qJp || qKana || qVi;
-            if (!q) {
-                box.classList.add('hidden');
-                return;
-            }
+        function startEditVocabCard(cardId) {
+            const c = appState.cards.find(x => x.id === cardId);
+            if (!c) return;
+            playSound('pop');
+            editingVocabCardId = c.id;
+            setLibraryTab('add');
+            document.getElementById('add-vocab-form-title').textContent = `✏️ Đang sửa từ "${c.jp}"`;
+            document.getElementById('add-vocab-save-btn').textContent = `💾 Cập nhật từ "${c.jp}"`;
+            document.getElementById('add-vocab-cancel-btn').classList.remove('hidden');
+            document.getElementById('add-lesson').value = c.lesson || 14;
+            document.getElementById('add-jp').value = c.jp || '';
+            document.getElementById('add-kana').value = c.kana || '';
+            document.getElementById('add-vi').value = c.vi || '';
+            document.getElementById('add-ex-jp').value = c.exJp || '';
+            document.getElementById('add-ex-vi').value = c.exVi || '';
+            document.getElementById('add-vocab-suggestions').classList.add('hidden');
+            setTimeout(() => document.getElementById('add-jp').focus(), 80);
+        }
 
-            const qConv = window.wanakana ? window.wanakana.toHiragana(q) : q;
-            const hits = appState.cards.filter(c => {
-                const r = window.wanakana ? window.wanakana.toRomaji(c.kana || '').toLowerCase() : '';
-                return (c.jp || '').toLowerCase().includes(q) ||
-                    (c.kana || '').includes(qConv) ||
-                    r.includes(q) ||
-                    (qVi && (c.vi || '').toLowerCase().includes(qVi));
-            }).slice(0, 4);
-
-            if (hits.length === 0) {
-                box.classList.add('hidden');
-                return;
-            }
-            box.classList.remove('hidden');
-            box.innerHTML = `<div class="font-extrabold text-[#7C4A03]">🔎 Từ tương tự đã có trong kho:</div>` +
-                hits.map(c => `
-                    <div class="flex items-center justify-between gap-2 bg-white border border-[#4E3D30]/40 rounded-lg px-2 py-1">
-                        <span class="truncate"><b class="font-jp">${escapeHtml(c.jp)}</b> (${escapeHtml(c.kana)}) — ${escapeHtml(c.vi)} <span class="text-[#3B8AC4]">B.${c.lesson}</span></span>
-                        <button type="button" onclick="jumpToCardInFlashcard('${escapeJsStr(c.id)}')" class="text-[#245230] font-bold hover:underline shrink-0">Mở thẻ</button>
-                    </div>
-                `).join('');
+        function cancelEditVocabCard() {
+            editingVocabCardId = null;
+            document.getElementById('add-vocab-form-title').textContent = '➕ Thêm 1 từ mới (Minna no Nihongo)';
+            document.getElementById('add-vocab-save-btn').textContent = '✨ Lưu Vào Khu Rừng Từ Vựng';
+            document.getElementById('add-vocab-cancel-btn').classList.add('hidden');
+            document.getElementById('add-jp').value = '';
+            document.getElementById('add-kana').value = '';
+            document.getElementById('add-vi').value = '';
+            document.getElementById('add-ex-jp').value = '';
+            document.getElementById('add-ex-vi').value = '';
+            document.getElementById('add-vocab-suggestions').classList.add('hidden');
         }
 
         function addSingleVocabCard() {
@@ -4654,6 +4658,22 @@
 
             if (!jp || !vi) {
                 showToast('Hãy điền ít nhất Tiếng Nhật và Nghĩa Việt!');
+                return;
+            }
+
+            if (editingVocabCardId) {
+                const idx = appState.cards.findIndex(c => c.id === editingVocabCardId);
+                if (idx >= 0) {
+                    appState.cards[idx] = {
+                        ...appState.cards[idx],
+                        lesson, jp, kana, vi, exJp, exVi
+                    };
+                }
+                playSound('correct');
+                saveAppState();
+                cancelEditVocabCard();
+                setLibraryTab('list');
+                showToast(`💾 Đã cập nhật từ "${jp}" (${vi})!`);
                 return;
             }
 
