@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kotonoha Mori — Học Minna &amp; Kanji Phong Cách Ghibli</title>
+    <!-- Favicon & App Icon khi thêm ra màn hình chính iPhone / iPad / Android -->
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
     <!-- Tailwind CSS v3 CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- WanaKana: Chuyển đổi Romaji -> Hiragana / Katakana theo thời gian thực -->
@@ -242,8 +245,10 @@
             <!-- Row 1: Brand + Stats + Utility Actions -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#6BB9E8] to-[#4B8F5C] border-2 border-[#4E3D30] flex items-center justify-center text-xl shadow-sm shrink-0 float-leaf">
-                        ⛩️
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#6BB9E8] to-[#4B8F5C] border-2 border-[#4E3D30] flex items-center justify-center text-xl shadow-sm shrink-0 float-leaf overflow-hidden">
+                        <img src="logo.png" alt="Logo Kotonoha Mori" class="w-full h-full object-cover"
+                            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <span class="hidden">⛩️</span>
                     </div>
                     <div class="min-w-0">
                         <h1 class="font-story text-lg sm:text-xl font-bold text-[#2F2A24] leading-tight truncate">
